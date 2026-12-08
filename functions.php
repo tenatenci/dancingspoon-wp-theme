@@ -369,6 +369,22 @@ function dancingspoon_front_queries( array $query, WP_Block $block ): array {
 add_filter( 'query_loop_block_query_vars', 'dancingspoon_front_queries', 10, 2 );
 
 /**
+ * "More recipes" under a recipe (single.html, query 6): never the recipe being read. The block
+ * asks for the newest three, so on the newest recipe it would otherwise list itself.
+ */
+function dancingspoon_more_recipes_query( array $query, WP_Block $block ): array {
+	if ( 6 !== (int) ( $block->context['queryId'] ?? 0 ) || ! is_singular() ) {
+		return $query;
+	}
+	$current = (int) get_queried_object_id();
+	if ( $current ) {
+		$query['post__not_in'] = array_values( array_unique( array_merge( (array) ( $query['post__not_in'] ?? array() ), array( $current ) ) ) );
+	}
+	return $query;
+}
+add_filter( 'query_loop_block_query_vars', 'dancingspoon_more_recipes_query', 10, 2 );
+
+/**
  * Archive, search and blog-index pages: 12 recipes a page, so the three-column grid always ends
  * on a full row. The query blocks in those templates inherit the main query, which takes its
  * count from Settings → Reading (10 by default) and ignores the block's own perPage.
